@@ -22,8 +22,8 @@ def run_flask():
 threading.Thread(target=run_flask, daemon=True).start()
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
-SCRAPE_URL = "https://netflix-checker-3pev.onrender.com/scrape"
-WAKE_URL = "https://netflix-checker-3pev.onrender.com/withdraw?cookie=test"
+SCRAPE_URL = "https://netflix-checker-khwh.onrender.com/scrape"
+WAKE_URL = "https://netflix-checker-khwh.onrender.com/withdraw?cookie=test"
 
 COOKIE_KEYS = ["NetflixId", "SecureNetflixId", "nfvdid", "OptanonConsent"]
 
