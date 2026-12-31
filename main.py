@@ -57,7 +57,10 @@ def check_and_mark_email(email):
         
         email = email.strip().lower()
         
-        with email_lock:
+        acquired = email_lock.acquire(timeout=5)
+        if not acquired:
+            return "NEW"
+        try:
             db = load_email_db()
             if email in db:
                 db[email] += 1
@@ -68,6 +71,8 @@ def check_and_mark_email(email):
                 db[email] = 1
                 save_email_db(db)
                 return "NEW"
+        finally:
+            email_lock.release()
     except Exception as e:
         return "NEW"
         
