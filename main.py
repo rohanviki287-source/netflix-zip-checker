@@ -29,6 +29,50 @@ COOKIE_KEYS = ["NetflixId", "SecureNetflixId", "nfvdid", "OptanonConsent"]
 
 pending_sessions = {}
 stop_flags = {}
+EMAIL_DB_FILE = "/tmp/checked_emails.json"
+email_lock = threading.Lock()
+
+def load_email_db():
+    try:
+        if os.path.exists(EMAIL_DB_FILE):
+            with open(EMAIL_DB_FILE, "r") as f:
+                return json.load(f)
+    except:
+        pass
+    return {}
+
+def save_email_db(db):
+    try:
+        with open(EMAIL_DB_FILE, "w") as f:
+            json.dump(db, f)
+    except:
+        pass
+
+def check_and_mark_email(email):
+    try:
+        if not email or email == "Unknown":
+            return "NEW"
+        
+        email = email.strip().lower()
+        
+        acquired = email_lock.acquire(timeout=5)
+        if not acquired:
+            return "NEW"
+        try:
+            db = load_email_db()
+            if email in db:
+                db[email] += 1
+                count = db[email]
+                save_email_db(db)
+                return f"OLD x{count}"
+            else:
+                db[email] = 1
+                save_email_db(db)
+                return "NEW"
+        finally:
+            email_lock.release()
+    except Exception as e:
+        return "NEW"
         
 def wake_up_server():
     try:
