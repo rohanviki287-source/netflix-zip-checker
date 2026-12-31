@@ -29,48 +29,49 @@ COOKIE_KEYS = ["NetflixId", "SecureNetflixId", "nfvdid", "OptanonConsent"]
 
 pending_sessions = {}
 stop_flags = {}
-EMAIL_DB_FILE = "/tmp/checked_emails.json"
-email_lock = threading.Lock()
-
-def load_email_db():
-    try:
-        if os.path.exists(EMAIL_DB_FILE):
-            with open(EMAIL_DB_FILE, "r") as f:
-                return json.load(f)
-    except:
-        pass
-    return {}
-
-def save_email_db(db):
-    try:
-        with open(EMAIL_DB_FILE, "w") as f:
-            json.dump(db, f)
-    except:
-        pass
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 
 def check_and_mark_email(email):
     try:
         if not email or email == "Unknown":
             return "NEW"
-        
+
         email = email.strip().lower()
-        
-        acquired = email_lock.acquire(timeout=5)
-        if not acquired:
+
+        headers = {
+            "apikey": SUPABASE_KEY,
+            "Authorization": f"Bearer {SUPABASE_KEY}",
+            "Content-Type": "application/json"
+        }
+
+        # Check if email exists
+        get_url = f"{SUPABASE_URL}/rest/v1/checked_emails?email=eq.{email}&select=count"
+        resp = requests.get(get_url, headers=headers, timeout=10)
+        data = resp.json()
+
+        if data and len(data) > 0:
+            # Exists - increment count
+            current_count = data[0]["count"]
+            new_count = current_count + 1
+            patch_url = f"{SUPABASE_URL}/rest/v1/checked_emails?email=eq.{email}"
+            requests.patch(
+                patch_url,
+                headers=headers,
+                json={"count": new_count},
+                timeout=10
+            )
+            return f"OLD x{new_count}"
+        else:
+            # New email - insert
+            post_url = f"{SUPABASE_URL}/rest/v1/checked_emails"
+            requests.post(
+                post_url,
+                headers=headers,
+                json={"email": email, "count": 1},
+                timeout=10
+            )
             return "NEW"
-        try:
-            db = load_email_db()
-            if email in db:
-                db[email] += 1
-                count = db[email]
-                save_email_db(db)
-                return f"OLD x{count}"
-            else:
-                db[email] = 1
-                save_email_db(db)
-                return "NEW"
-        finally:
-            email_lock.release()
     except Exception as e:
         return "NEW"
         
