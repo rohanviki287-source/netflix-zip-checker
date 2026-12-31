@@ -271,20 +271,31 @@ def process_files(context, chat_id, progress_msg, files_to_check):
                 errors += 1
                 continue
 
-            status = result.get("status", "")
+                        status = result.get("status", "")
             if "Active" in status:
                 active += 1
             else:
                 expired += 1
 
-            msg, buttons = format_result(result, i, total, filename)
-            context.bot.send_message(
-                chat_id=chat_id,
-                text=msg,
-                parse_mode=ParseMode.HTML,
-                disable_web_page_preview=True,
-                reply_markup=buttons
-            )
+            try:
+                msg, buttons = format_result(result, i, total, filename)
+                context.bot.send_message(
+                    chat_id=chat_id,
+                    text=msg,
+                    parse_mode=ParseMode.HTML,
+                    disable_web_page_preview=True,
+                    reply_markup=buttons
+                )
+            except Exception as format_err:
+                errors += 1
+                try:
+                    context.bot.send_message(
+                        chat_id=chat_id,
+                        text=f"⚠️ {i}/{total} - Format error: {str(format_err)}",
+                        parse_mode=ParseMode.HTML
+                    )
+                except:
+                    pass
 
         except Exception as e:
             errors += 1
