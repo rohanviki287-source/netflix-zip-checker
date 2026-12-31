@@ -30,6 +30,41 @@ COOKIE_KEYS = ["NetflixId", "SecureNetflixId", "nfvdid", "OptanonConsent"]
 pending_sessions = {}
 stop_flags = {}
 
+EMAIL_DB_FILE = "checked_emails.json"
+email_lock = threading.Lock()
+
+def load_email_db():
+    if os.path.exists(EMAIL_DB_FILE):
+        try:
+            with open(EMAIL_DB_FILE, "r") as f:
+                return json.load(f)
+        except:
+            return {}
+    return {}
+
+def save_email_db(db):
+    with email_lock:
+        with open(EMAIL_DB_FILE, "w") as f:
+            json.dump(db, f)
+
+def check_and_mark_email(email):
+    if not email or email == "Unknown":
+        return "NEW"
+    
+    email = email.strip().lower()
+    
+    with email_lock:
+        db = load_email_db()
+        if email in db:
+            db[email] += 1
+            count = db[email]
+            save_email_db(db)
+            return f"OLD x{count}"
+        else:
+            db[email] = 1
+            save_email_db(db)
+            return "NEW"
+
 def wake_up_server():
     try:
         requests.get(WAKE_URL, timeout=60)
@@ -114,10 +149,15 @@ def check_cookie(cookie_raw):
 def format_result(d, index, total, filename):
     base = "https://www.netflix.com"
     token = d.get("token", "")
+    email = d.get("email", "Unknown")
+
+    tag = check_and_mark_email(email)
+    tag_emoji = "🆕" if tag == "NEW" else "🔁"
 
     msg = (
         f"🎬 <b>NETFLIX ACCOUNT {index}/{total}</b> 🎬\n"
-        f"📄 <code>{filename}</code>\n\n"
+        f"📄 <code>{filename}</code>\n"
+        f"{tag_emoji} <b>{tag}</b>\n\n"
         f"🔴 <b>Status:</b> {d.get('status', 'Unknown')}\n"
         f"🌍 <b>Region:</b> {d.get('country', 'Unknown')}\n"
         f"🕐 <b>Member Since:</b> {d.get('member_since', 'Unknown')}\n"
@@ -274,7 +314,7 @@ def process_files(context, chat_id, progress_msg, files_to_check):
 
 def handle_start(update, context):
     update.message.reply_text(
-        "👋 <b>Netflix Cookie Checker55123 Bot</b>\n\n"
+        "👋 <b>Netflix Cookie Checkerv67 Bot</b>\n\n"
         "📦 Just send me a <b>ZIP file</b> containing Netflix cookie .txt files\n"
         "I will check each account automatically!\n\n"
         "✅ Shows: Status, Plan, Payment, Email, Profiles and more!",
