@@ -271,7 +271,7 @@ def process_files(context, chat_id, progress_msg, files_to_check):
                 errors += 1
                 continue
 
-                        status = result.get("status", "")
+            status = result.get("status", "")
             if "Active" in status:
                 active += 1
             else:
