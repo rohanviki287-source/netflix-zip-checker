@@ -45,11 +45,13 @@ def check_and_mark_email(email):
             "Content-Type": "application/json"
         }
 
+        # Check if email exists
         get_url = f"{SUPABASE_URL}/rest/v1/checked_emails?email=eq.{email}&select=count"
         resp = requests.get(get_url, headers=headers, timeout=10)
         data = resp.json()
 
         if data and len(data) > 0:
+            # Exists - increment count
             current_count = data[0]["count"]
             new_count = current_count + 1
             patch_url = f"{SUPABASE_URL}/rest/v1/checked_emails?email=eq.{email}"
@@ -61,16 +63,17 @@ def check_and_mark_email(email):
             )
             return f"OLD x{new_count}"
         else:
+            # New email - insert
             post_url = f"{SUPABASE_URL}/rest/v1/checked_emails"
-            post_resp = requests.post(
+            requests.post(
                 post_url,
                 headers=headers,
                 json={"email": email, "count": 1},
                 timeout=10
             )
-            return f"NEW (status:{post_resp.status_code} body:{post_resp.text[:100]})"
+            return "NEW"
     except Exception as e:
-        return f"NEW (exception: {str(e)[:100]})"
+        return "NEW"
         
 def wake_up_server():
     try:
